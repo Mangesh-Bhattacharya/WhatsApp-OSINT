@@ -1,0 +1,4 @@
+session.sqlite3*
+output/
+__pycache__/
+myvenv/

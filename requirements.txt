@@ -1,0 +1,4 @@
+neonize>=0.12.4
+phonenumbers>=8.13
+requests>=2.31
+colorama>=0.4.6

@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WhatsLookup Zero-Auth // Unified OSINT &amp; 3D Globe Console</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <!-- Embedded CesiumJS 3D Geospatial Engine (Single-GUI, Zero Separate Port) -->
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Widgets/widgets.css"
+        rel="stylesheet" />
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --bg-page: #090d16;
+            --grid-dot: rgba(148, 163, 184, 0.14);
+            --page-glow: rgba(6, 182, 212, 0.08);
+            --bg-header: rgba(9, 13, 22, 0.92);
+            --bg-subbar: rgba(15, 22, 35, 0.96);
+            --bg-card: rgba(15, 22, 35, 0.95);
+            --bg-surface: #0b111e;
+            --bg-surface-hover: #162033;
+            --bg-input: #0f172a;
+            --bg-badge: #090d16;
+            --border-primary: #1e293b;
+            --border-secondary: #334155;
+            --border-subtle: rgba(30, 41, 59, 0.85);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --text-faint: #64748b;
+            --accent-emerald: #10b981;
+            --accent-emerald-text: #34d399;
+            --accent-emerald-bg: rgba(16, 185, 129, 0.12);
+            --accent-emerald-border: rgba(16, 185, 129, 0.35);
+            --accent-cyan: #06b6d4;
+            --accent-cyan-text: #22d3ee;
+            --accent-cyan-bg: rgba(6, 182, 212, 0.14);
+            --accent-cyan-border: rgba(6, 182, 212, 0.45);
+            --svg-line-idle: #1e293b;
+            --svg-line-done: #10b981;
+            --svg-line-active: #06b6d4;
+            --svg-dot-idle: #334155;
+            --node-active-bg: rgba(6, 182, 212, 0.09);
+            --node-done-bg: rgba(16, 185, 129, 0.06);
+            --node-shadow: 0 18px 38px -12px rgba(0, 0, 0, 0.65);
+            --bg-terminal: #070b13;
+            --bg-terminal-header: #0d1422;
+            --json-key: #38bdf8;
+            --json-string: #34d399;
+            --json-number: #fbbf24;
+            --json-boolean: #f472b6;
+            --json-null: #64748b;
+        }
+
+        [data-theme="light"] {
+            --bg-page: #f8fafc;
+            --grid-dot: rgba(100, 116, 139, 0.22);
+            --page-glow: rgba(2, 132, 199, 0.07);
+            --bg-header: rgba(255, 255, 255, 0.92);
+            --bg-subbar: rgba(241, 245, 249, 0.96);
+            --bg-card: #ffffff;
+            --bg-surface: #f8fafc;
+            --bg-surface-hover: #e2e8f0;
+            --bg-input: #ffffff;
+            --bg-badge: #f1f5f9;
+            --border-primary: #cbd5e1;
+            --border-secondary: #94a3b8;
+            --border-subtle: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #475569;
+            --text-faint: #64748b;
+            --accent-emerald: #059669;
+            --accent-emerald-text: #047857;
+            --accent-emerald-bg: rgba(5, 150, 105, 0.10);
+            --accent-emerald-border: rgba(5, 150, 105, 0.35);
+            --accent-cyan: #0284c7;
+            --accent-cyan-text: #0369a1;
+            --accent-cyan-bg: rgba(2, 132, 199, 0.10);
+            --accent-cyan-border: rgba(2, 132, 199, 0.40);
+            --svg-line-idle: #cbd5e1;
+            --svg-line-done: #059669;
+            --svg-line-active: #0284c7;
+            --svg-dot-idle: #94a3b8;
+            --node-active-bg: rgba(2, 132, 199, 0.08);
+            --node-done-bg: rgba(5, 150, 105, 0.06);
+            --node-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.10);
+            --bg-terminal: #f1f5f9;
+            --bg-terminal-header: #e2e8f0;
+            --json-key: #0369a1;
+            --json-string: #047857;
+            --json-number: #b45309;
+            --json-boolean: #be185d;
+            --json-null: #64748b;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-secondary);
+            background-image:
+                radial-gradient(var(--grid-dot) 1px, transparent 1px),
+                radial-gradient(circle at 50% 0%, var(--page-glow), transparent 60%);
+            background-size: 24px 24px, 100% 100%;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .theme-header {
+            background-color: var(--bg-header);
+            border-color: var(--border-primary);
+        }
+
+        .theme-subbar {
+            background-color: var(--bg-subbar);
+            border-color: var(--border-subtle);
+        }
+
+        .theme-card {
+            background-color: var(--bg-card);
+            border-color: var(--border-primary);
+            box-shadow: var(--node-shadow);
+        }
+
+        .theme-surface {
+            background-color: var(--bg-surface);
+            border-color: var(--border-primary);
+        }
+
+        .theme-btn {
+            background-color: var(--bg-surface);
+            border-color: var(--border-primary);
+            color: var(--text-secondary);
+        }
+
+        .theme-btn:hover {
+            background-color: var(--bg-surface-hover);
+            border-color: var(--border-secondary);
+            color: var(--text-primary);
+        }
+
+        .theme-input {
+            background-color: var(--bg-input);
+            border-color: var(--border-primary);
+            color: var(--text-primary);
+        }
+
+        .theme-input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 2px var(--accent-cyan-bg);
+        }
+
+        .theme-badge {
+            background-color: var(--bg-badge);
+            border-color: var(--border-primary);
+            color: var(--text-muted);
+        }
+
+        .theme-terminal {
+            background-color: var(--bg-terminal);
+            border-color: var(--border-primary);
+        }
+
+        .theme-terminal-header {
+            background-color: var(--bg-terminal-header);
+            border-color: var(--border-primary);
+        }
+
+        .text-t-primary {
+            color: var(--text-primary);
+        }
+
+        .text-t-secondary {
+            color: var(--text-secondary);
+        }
+
+        .text-t-muted {
+            color: var(--text-muted);
+        }
+
+        .text-t-faint {
+            color: var(--text-faint);
+        }
+
+        .text-t-emerald {
+            color: var(--accent-emerald-text);
+        }
+
+        .text-t-cyan {
+            color: var(--accent-cyan-text);
+        }
+
+        .border-t-primary {
+            border-color: var(--border-primary);
+        }
+
+        .border-t-subtle {
+            border-color: var(--border-subtle);
+        }
+
+        .pipeline-node {
+            background-color: var(--bg-surface);
+            border-color: var(--border-primary);
+        }
+
+        .pipeline-node:hover {
+            border-color: var(--border-secondary);
+        }
+
+        .pipeline-node.is-active {
+            background-color: var(--node-active-bg);
+            border-color: var(--accent-cyan);
+            animation: pulseRing 2s infinite;
+        }
+
+        .pipeline-node.is-done {
+            background-color: var(--node-done-bg);
+            border-color: var(--accent-emerald-border);
+        }
+
+        .stage-tab {
+            background-color: var(--bg-surface);
+            border-color: var(--border-primary);
+            color: var(--text-muted);
+        }
+
+        .stage-tab:hover {
+            background-color: var(--bg-surface-hover);
+            color: var(--text-primary);
+        }
+
+        .stage-tab.is-active {
+            background-color: var(--accent-cyan-bg);
+            border-color: var(--accent-cyan-border);
+            color: var(--accent-cyan-text);
+            font-weight: 600;
+        }
+
+        .preset-btn.is-selected {
+            background-color: var(--accent-emerald-bg);
+            border-color: var(--accent-emerald-border);
+            color: var(--accent-emerald-text);
+            font-weight: 600;
+        }
+
+        @keyframes packetFlow {
+            0% {
+                stroke-dashoffset: 36;
+            }
+
+            100% {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .flow-line-active {
+            stroke-dasharray: 6 6;
+            animation: packetFlow 0.85s linear infinite;
+        }
+
+        @keyframes pulseRing {
+            0% {
+                box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.32);
+            }
+
+            70% {
+                box-shadow: 0 0 0 8px rgba(6, 182, 212, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(6, 182, 212, 0);
+            }
+        }
+
+        .json-key {
+            color: var(--json-key);
+            font-weight: 500;
+        }
+
+        .json-string {
+            color: var(--json-string);
+        }
+
+        .json-number {
+            color: var(--json-number);
+            font-weight: 600;
+        }
+
+        .json-boolean {
+            color: var(--json-boolean);
+            font-weight: 600;
+        }
+
+        .json-null {
+            color: var(--json-null);
+            font-style: italic;
+        }
+
+        /* Hide Cesium default credit clutter for clean HUD */
+        .cesium-viewer-bottom {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-cyan-500/30">
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="theme-header border-b backdrop-blur-md sticky top-0 z-40 transition-colors">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border"
+                        style="background-color: var(--accent-emerald-bg); border-color: var(--accent-emerald-border); color: var(--accent-emerald-text);">
+                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-bold tracking-tight text-t-primary font-mono">
+                            WhatsLookup Zero-Auth <span class="text-t-faint">//</span> <span class="text-t-cyan">Unified
+                                3D OSINT Console</span>
+                        </h1>
+                        <p class="text-[11px] text-t-muted font-mono">Single-Port Architecture (:8765) &bull; Static
+                            Rate-Center Globe &bull; Zero QR</p>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-theme-mobile" aria-label="Toggle Light or Dark Mode"
+                    class="xl:hidden theme-btn px-3 py-1.5 rounded-lg border font-mono text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer shrink-0">
+                    <i id="theme-icon-mobile" class="fa-solid fa-sun text-amber-400"></i>
+                    <span id="theme-label-mobile">Light Mode</span>
+                </button>
+            </div>
+
+            <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+                <div id="preset-bar"
+                    class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 text-[11px] font-mono">
+                    <button type="button" data-preset="14165550123"
+                        class="preset-btn theme-btn px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer shrink-0">+1
+                        416-555-0123 (CA)</button>
+                    <button type="button" data-preset="442079460958"
+                        class="preset-btn theme-btn px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer shrink-0">+44
+                        20 7946 0958 (UK)</button>
+                    <button type="button" data-preset="51916574069"
+                        class="preset-btn theme-btn px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer shrink-0">+51
+                        916 574 069 (PE)</button>
+                    <button type="button" data-preset="919876543210"
+                        class="preset-btn theme-btn px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer shrink-0">+91
+                        98765 43210 (IN)</button>
+                    <button type="button" data-preset="4915123456789"
+                        class="preset-btn theme-btn px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer shrink-0">+49
+                        151 23456789 (DE)</button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1 sm:w-48">
+                        <span
+                            class="absolute inset-y-0 left-0 pl-3 flex items-center text-t-faint font-mono text-xs pointer-events-none">+</span>
+                        <input type="text" id="phone-input" value="14165550123" placeholder="14165550123"
+                            autocomplete="off"
+                            class="theme-input w-full pl-6 pr-3 py-1.5 border rounded-lg font-mono text-xs sm:text-sm outline-none transition-all" />
+                    </div>
+
+                    <button type="button" id="btn-execute"
+                        class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-mono font-semibold text-xs sm:text-sm rounded-lg transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm">
+                        <i class="fa-solid fa-bolt text-[11px]"></i>
+                        <span>Run Pipeline</span>
+                    </button>
+
+                    <button type="button" id="btn-theme-desktop" aria-label="Toggle Light or Dark Mode"
+                        class="hidden xl:flex theme-btn px-3 py-1.5 rounded-lg border font-mono text-xs font-medium items-center gap-2 transition-colors cursor-pointer shrink-0">
+                        <i id="theme-icon-desktop" class="fa-solid fa-sun text-amber-400"></i>
+                        <span id="theme-label-desktop">Light Mode</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="theme-subbar border-t transition-colors">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 overflow-x-auto">
+                <nav class="flex items-center gap-1.5 py-2 font-mono text-xs">
+                    <button type="button" data-stage="1"
+                        class="stage-tab px-3 py-1.5 rounded-md border transition-all whitespace-nowrap cursor-pointer">[1]
+                        Input</button>
+                    <button type="button" data-stage="2"
+                        class="stage-tab px-3 py-1.5 rounded-md border transition-all whitespace-nowrap cursor-pointer">[2]
+                        Telecom &amp; 3D Globe</button>
+                    <button type="button" data-stage="3"
+                        class="stage-tab px-3 py-1.5 rounded-md border transition-all whitespace-nowrap cursor-pointer">[3]
+                        WA Probe</button>
+                    <button type="button" data-stage="4"
+                        class="stage-tab px-3 py-1.5 rounded-md border transition-all whitespace-nowrap cursor-pointer">[4]
+                        Dorks</button>
+                    <button type="button" data-stage="5"
+                        class="stage-tab px-3 py-1.5 rounded-md border transition-all whitespace-nowrap cursor-pointer">[5]
+                        Full Report</button>
+                    <div class="h-4 w-px mx-0.5" style="background-color: var(--border-primary);"></div>
+                    <button type="button" data-stage="all"
+                        class="stage-tab px-3 py-1.5 rounded-md border transition-all whitespace-nowrap cursor-pointer">[ALL]
+                        Overview</button>
+                </nav>
+
+                <div class="hidden md:flex items-center gap-2 font-mono text-[11px] text-t-muted shrink-0">
+                    <span>PROVENANCE:</span>
+                    <code class="theme-badge text-t-cyan px-2 py-0.5 rounded border">STATIC_PREFIX_NON_GPS</code>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div id="error-banner"
+            class="hidden p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-400 text-xs font-mono flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                <span id="error-text">Invalid phone number format.</span>
+            </div>
+            <button type="button" id="btn-reset-sample"
+                class="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 font-semibold shrink-0 cursor-pointer">
+                Load Sample (+1 416-555-0123)
+            </button>
+        </div>
+
+        <!-- SECTION 1: Embedded 3D God's-Eye Geospatial Globe + Telemetry HUD (Single GUI) -->
+        <section class="theme-card border rounded-xl overflow-hidden transition-colors">
+            <div class="px-4 sm:px-6 py-3.5 border-b border-t-subtle flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-earth-americas text-t-cyan text-sm"></i>
+                    <h2 class="text-xs sm:text-sm font-mono font-semibold uppercase tracking-wider text-t-primary">
+                        God's-Eye 3D Geospatial Rate-Center Locator
+                    </h2>
+                    <span id="geo-region-badge"
+                        class="theme-badge px-2.5 py-0.5 rounded text-[11px] font-mono border text-t-emerald">
+                        Toronto, ON (NANP 416)
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2 font-mono text-xs">
+                    <span id="geo-coords-readout"
+                        class="theme-badge px-2.5 py-1 rounded border text-[11px] text-t-cyan">
+                        LAT 43.6532 &bull; LON -79.3832
+                    </span>
+                    <button type="button" id="btn-refocus-globe"
+                        class="theme-btn px-3 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-crosshairs text-t-cyan"></i>
+                        <span>Re-Center Camera</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive CesiumJS 3D Canvas -->
+            <div class="relative w-full h-[360px] sm:h-[420px] bg-slate-950">
+                <div id="cesiumContainer" class="w-full h-full"></div>
+
+                <!-- Tactical HUD Overlay (Top-Left) -->
+                <div
+                    class="absolute top-3 left-3 z-10 max-w-xs sm:max-w-sm bg-slate-950/85 backdrop-blur-md border border-cyan-500/40 rounded-xl p-3 font-mono text-[11px] text-slate-200 pointer-events-none shadow-xl">
+                    <div class="flex items-center gap-2 text-cyan-400 font-bold mb-1">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        <span>TELEMETRY PROVENANCE NOTICE</span>
+                    </div>
+                    <p class="text-slate-300 leading-relaxed">
+                        Mapped to <strong id="hud-region-name" class="text-emerald-400">Toronto, ON (NANP 416)</strong>
+                        via static numbering-plan prefix metadata. Represents original carrier rate center, not live
+                        device GPS.
+                    </p>
+                </div>
+
+                <!-- Fallback Message if Offline Without Internet Tiles -->
+                <div id="cesium-fallback"
+                    class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-center p-6 font-mono">
+                    <i class="fa-solid fa-satellite text-3xl text-cyan-400 mb-3"></i>
+                    <p class="text-sm text-white font-semibold">3D Satellite Tiles Offline</p>
+                    <p id="cesium-fallback-coords" class="text-xs text-slate-400 mt-1">Target Rate-Center Coordinates:
+                        43.6532, -79.3832</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Interactive 5-Node Request-Lifecycle Pipeline -->
+        <section class="theme-card border rounded-xl p-4 sm:p-6 transition-colors">
+            <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-t-subtle">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <h2 class="text-xs sm:text-sm font-mono font-semibold uppercase tracking-wider text-t-primary">
+                        Request-Lifecycle Architecture Pipeline
+                    </h2>
+                    <span id="exec-badge"
+                        class="theme-badge px-2 py-0.5 rounded text-[11px] font-mono border text-t-cyan">Exec:
+                        1.4ms</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                    <button type="button" id="btn-prev"
+                        class="theme-btn px-3 py-1.5 rounded-lg border transition-colors cursor-pointer">&larr;
+                        Prev</button>
+                    <button type="button" id="btn-next"
+                        class="theme-btn px-3 py-1.5 rounded-lg border transition-colors cursor-pointer">Next
+                        &rarr;</button>
+                    <button type="button" id="btn-autoplay"
+                        style="background-color: var(--accent-cyan-bg); border-color: var(--accent-cyan-border); color: var(--accent-cyan-text);"
+                        class="px-3.5 py-1.5 rounded-lg border font-semibold transition-opacity hover:opacity-90 cursor-pointer">
+                        <span id="autoplay-text">&#9654; Auto-Play</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="autoplay-progress-wrap" class="hidden mb-4">
+                <div class="flex items-center justify-between text-[11px] font-mono text-t-cyan mb-1">
+                    <span id="autoplay-step-label">Stepping through lifecycle...</span>
+                    <span id="autoplay-percent">20%</span>
+                </div>
+                <div class="w-full h-1.5 theme-surface rounded-full overflow-hidden border">
+                    <div id="autoplay-progress-bar"
+                        class="h-full bg-gradient-to-r from-cyan-500 to-emerald-500 transition-all duration-300"
+                        style="width: 20%"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div id="node-1" data-node="1" role="button" tabindex="0"
+                    class="pipeline-node rounded-xl border p-3.5 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="theme-badge px-2 py-0.5 rounded text-[10px] font-mono font-semibold border">NODE
+                            01</span>
+                        <span class="text-[10px] font-mono text-t-emerald font-semibold">0.2ms</span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-t-primary mb-1">Input Sanitization</h3>
+                    <p class="text-[11px] text-t-muted leading-snug">Strip non-digits &amp; E.164 check.</p>
+                    <div id="preview-1"
+                        class="mt-2.5 pt-2 border-t border-t-subtle font-mono text-[11px] text-t-emerald font-semibold truncate">
+                        +14165550123</div>
+                </div>
+
+                <div id="node-2" data-node="2" role="button" tabindex="0"
+                    class="pipeline-node rounded-xl border p-3.5 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="theme-badge px-2 py-0.5 rounded text-[10px] font-mono font-semibold border">NODE
+                            02</span>
+                        <span class="text-[10px] font-mono text-t-emerald font-semibold">0.4ms</span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-t-primary mb-1">Telecom &amp; Rate Center</h3>
+                    <p class="text-[11px] text-t-muted leading-snug">Static prefix region &amp; 3D coords.</p>
+                    <div id="preview-2"
+                        class="mt-2.5 pt-2 border-t border-t-subtle font-mono text-[11px] text-t-cyan font-semibold truncate">
+                        43.6532, -79.3832</div>
+                </div>
+
+                <div id="node-3" data-node="3" role="button" tabindex="0"
+                    class="pipeline-node rounded-xl border p-3.5 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="theme-badge px-2 py-0.5 rounded text-[10px] font-mono font-semibold border">NODE
+                            03</span>
+                        <span class="text-[10px] font-mono text-t-emerald font-semibold">0.3ms</span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-t-primary mb-1">WA Public Probe</h3>
+                    <p class="text-[11px] text-t-muted leading-snug">Zero-auth web &amp; wa.me endpoints.</p>
+                    <div id="preview-3"
+                        class="mt-2.5 pt-2 border-t border-t-subtle font-mono text-[11px] text-t-emerald font-semibold truncate">
+                        wa.me/14165550123</div>
+                </div>
+
+                <div id="node-4" data-node="4" role="button" tabindex="0"
+                    class="pipeline-node rounded-xl border p-3.5 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="theme-badge px-2 py-0.5 rounded text-[10px] font-mono font-semibold border">NODE
+                            04</span>
+                        <span class="text-[10px] font-mono text-t-emerald font-semibold">0.3ms</span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-t-primary mb-1">OSINT Dork Engine</h3>
+                    <p class="text-[11px] text-t-muted leading-snug">4 targeted search queries.</p>
+                    <div id="preview-4"
+                        class="mt-2.5 pt-2 border-t border-t-subtle font-mono text-[11px] text-t-cyan font-semibold truncate">
+                        4 Google Dorks Ready</div>
+                </div>
+
+                <div id="node-5" data-node="5" role="button" tabindex="0"
+                    class="pipeline-node rounded-xl border p-3.5 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="theme-badge px-2 py-0.5 rounded text-[10px] font-mono font-semibold border">NODE
+                            05</span>
+                        <span class="text-[10px] font-mono text-t-emerald font-semibold">0.2ms</span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-t-primary mb-1">Final JSON Report</h3>
+                    <p class="text-[11px] text-t-muted leading-snug">Complete OSINT + Geo artifact.</p>
+                    <div id="preview-5"
+                        class="mt-2.5 pt-2 border-t border-t-subtle font-mono text-[11px] text-t-emerald font-semibold truncate">
+                        200 OK &bull; Ready</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: Stage Inspector & Live JSON Terminal -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 theme-card border rounded-xl overflow-hidden transition-colors">
+                <div class="px-5 py-4 border-b border-t-subtle flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="inspector-badge"
+                                style="background-color: var(--accent-cyan-bg); border-color: var(--accent-cyan-border); color: var(--accent-cyan-text);"
+                                class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold border">STAGE 1 OF
+                                5</span>
+                            <span id="inspector-latency" class="text-[11px] font-mono text-t-muted">0.2ms offline</span>
+                        </div>
+                        <h2 id="inspector-title" class="text-base sm:text-lg font-bold text-t-primary mt-1">
+                            Stage 1: Input Sanitization &amp; E.164 Normalization
+                        </h2>
+                    </div>
+                </div>
+                <div id="inspector-body" class="p-5 space-y-5"></div>
+            </div>
+
+            <div
+                class="lg:col-span-5 theme-terminal border rounded-xl overflow-hidden flex flex-col transition-colors shadow-lg">
+                <div class="theme-terminal-header px-4 py-3 border-b flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                        </div>
+                        <span id="json-filename"
+                            class="font-mono text-xs text-t-secondary truncate ml-1">stage_1_sanitized.json</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="btn-copy-json"
+                            class="theme-btn px-2.5 py-1 rounded-md border font-mono text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer">
+                            <i class="fa-regular fa-copy"></i>
+                            <span id="copy-json-label">Copy</span>
+                        </button>
+                        <button type="button" id="btn-export-json"
+                            style="background-color: var(--accent-emerald-bg); border-color: var(--accent-emerald-border); color: var(--accent-emerald-text);"
+                            class="px-2.5 py-1 rounded-md border font-mono text-[11px] font-semibold flex items-center gap-1.5 transition-opacity hover:opacity-90 cursor-pointer">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Export .json</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-4 overflow-x-auto max-h-[540px] overflow-y-auto">
+                    <pre id="json-output"
+                        class="font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"></pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // 1. THEME SWITCHER
+            const htmlEl = document.documentElement;
+            let currentTheme = 'dark';
+            try {
+                const saved = localStorage.getItem('whatslookup_theme');
+                if (saved === 'light' || saved === 'dark') currentTheme = saved;
+            } catch (e) { }
+
+            function applyTheme(theme) {
+                currentTheme = theme;
+                if (theme === 'light') {
+                    htmlEl.setAttribute('data-theme', 'light');
+                    htmlEl.classList.remove('dark');
+                } else {
+                    htmlEl.removeAttribute('data-theme');
+                    htmlEl.classList.add('dark');
+                }
+                const isLight = theme === 'light';
+                const iconClass = isLight ? 'fa-solid fa-moon text-indigo-600' : 'fa-solid fa-sun text-amber-400';
+                const labelText = isLight ? 'Dark Mode' : 'Light Mode';
+                ['desktop', 'mobile'].forEach((s) => {
+                    const ic = document.getElementById(`theme-icon-${s}`);
+                    const lb = document.getElementById(`theme-label-${s}`);
+                    if (ic) ic.className = iconClass;
+                    if (lb) lb.textContent = labelText;
+                });
+                try { localStorage.setItem('whatslookup_theme', theme); } catch (e) { }
+            }
+
+            function toggleTheme() {
+                const next = currentTheme === 'dark' ? 'light' : 'dark';
+                applyTheme(next);
+                showToast(`Switched to ${next === 'light' ? 'Light' : 'Dark'} Mode`, 'cyan');
+            }
+
+            // 2. EMBEDDED CESIUMJS 3D GLOBE ENGINE (SINGLE-GUI, NO SECOND PORT)
+            let cesiumViewer = null;
+
+            function initEmbeddedGlobe() {
+                const container = document.getElementById('cesiumContainer');
+                const fallback = document.getElementById('cesium-fallback');
+                if (!container || typeof Cesium === 'undefined') {
+                    if (fallback) fallback.classList.remove('hidden');
+                    return;
+                }
+
+                try {
+                    cesiumViewer = new Cesium.Viewer('cesiumContainer', {
+                        animation: false,
+                        baseLayerPicker: false,
+                        fullscreenButton: true,
+                        geocoder: false,
+                        homeButton: false,
+                        infoBox: false,
+                        sceneModePicker: true,
+                        selectionIndicator: false,
+                        timeline: false,
+                        navigationHelpButton: false,
+                        baseLayer: new Cesium.ImageryLayer(
+                            new Cesium.UrlTemplateImageryProvider({
+                                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                                maximumLevel: 18
+                            })
+                        )
+                    });
+                    cesiumViewer.scene.globe.enableLighting = true;
+                    cesiumViewer.resolutionScale = window.devicePixelRatio || 1;
+                } catch (err) {
+                    if (fallback) fallback.classList.remove('hidden');
+                }
+            }
+
+            function flyGlobeToTarget(geo) {
+                const badge = document.getElementById('geo-region-badge');
+                const coordsOut = document.getElementById('geo-coords-readout');
+                const hudName = document.getElementById('hud-region-name');
+                const fallbackCoords = document.getElementById('cesium-fallback-coords');
+
+                if (badge) badge.textContent = geo.region_label;
+                if (coordsOut) coordsOut.textContent = `LAT ${geo.latitude.toFixed(4)} • LON ${geo.longitude.toFixed(4)}`;
+                if (hudName) hudName.textContent = geo.region_label;
+                if (fallbackCoords) fallbackCoords.textContent = `Target Rate-Center Coordinates: ${geo.latitude}, ${geo.longitude} (${geo.region_label})`;
+
+                if (!cesiumViewer) return;
+
+                cesiumViewer.entities.removeAll();
+
+                // Translucent rate-center uncertainty ring
+                cesiumViewer.entities.add({
+                    position: Cesium.Cartesian3.fromDegrees(geo.longitude, geo.latitude),
+                    name: geo.region_label,
+                    ellipse: {
+                        semiMinorAxis: 14000.0,
+                        semiMajorAxis: 14000.0,
+                        material: Cesium.Color.CYAN.withAlpha(0.16),
+                        outline: true,
+                        outlineColor: Cesium.Color.CYAN.withAlpha(0.9),
+                        outlineWidth: 2
+                    },
+                    point: {
+                        pixelSize: 10,
+                        color: Cesium.Color.SPRINGGREEN,
+                        outlineColor: Cesium.Color.BLACK,
+                        outlineWidth: 2
+                    },
+                    label: {
+                        text: `${geo.region_label}\n[STATIC PREFIX RATE CENTER - NON-GPS]`,
+                        font: "600 13px 'JetBrains Mono', monospace",
+                        style: Cesium.LabelStyle.FILL,
+                        fillColor: Cesium.Color.fromCssColorString('#38bdf8'),
+                        showBackground: true,
+                        backgroundColor: Cesium.Color.fromCssColorString('#090d16').withAlpha(0.88),
+                        backgroundPadding: new Cesium.Cartesian2(10, 7),
+                        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                        pixelOffset: new Cesium.Cartesian2(0, -18),
+                        disableDepthTestDistance: Number.POSITIVE_INFINITY
+                    }
+                });
+
+                cesiumViewer.camera.flyTo({
+                    destination: Cesium.Cartesian3.fromDegrees(geo.longitude, geo.latitude, geo.camera_altitude_m || 45000),
+                    orientation: {
+                        heading: Cesium.Math.toRadians(0.0),
+                        pitch: Cesium.Math.toRadians(-55.0),
+                        roll: 0.0
+                    },
+                    duration: 1.8
+                });
+            }
+
+            // 3. OFFLINE E.164 + NANP PARSER
+            const COUNTRY_REGISTRY = {
+                '1': { iso: 'US/CA', name: 'North America (NANP)', tz: 'America/New_York', carrier: 'NANP Carrier Block', line: 'FIXED_LINE_OR_MOBILE', lat: 38.9072, lon: -77.0369, alt: 1200000 },
+                '44': { iso: 'GB', name: 'United Kingdom', tz: 'Europe/London', carrier: 'BT / Vodafone / EE UK', line: 'FIXED_LINE_OR_MOBILE', lat: 51.5074, lon: -0.1278, alt: 150000 },
+                '51': { iso: 'PE', name: 'Peru', tz: 'America/Lima', carrier: 'Claro / Movistar / Entel Peru', line: 'MOBILE', lat: -12.0464, lon: -77.0428, alt: 350000 },
+                '91': { iso: 'IN', name: 'India', tz: 'Asia/Kolkata', carrier: 'Jio / Airtel / Vi India', line: 'MOBILE', lat: 28.6139, lon: 77.2090, alt: 950000 },
+                '49': { iso: 'DE', name: 'Germany', tz: 'Europe/Berlin', carrier: 'Telekom / Vodafone DE', line: 'MOBILE', lat: 52.5200, lon: 13.4050, alt: 450000 },
+                '33': { iso: 'FR', name: 'France', tz: 'Europe/Paris', carrier: 'Orange / SFR / Bouygues', line: 'MOBILE', lat: 48.8566, lon: 2.3522, alt: 450000 },
+                '61': { iso: 'AU', name: 'Australia', tz: 'Australia/Sydney', carrier: 'Telstra / Optus', line: 'MOBILE', lat: -33.8688, lon: 151.2093, alt: 950000 },
+                '81': { iso: 'JP', name: 'Japan', tz: 'Asia/Tokyo', carrier: 'NTT Docomo / SoftBank', line: 'MOBILE', lat: 35.6762, lon: 139.6503, alt: 450000 }
+            };
+
+            const NANP_AREA_CODES = {
+                '416': { iso: 'CA', region: 'Toronto, ON (NANP 416)', tz: 'America/Toronto', carrier: 'Bell / Rogers / Telus (ON)', lat: 43.6532, lon: -79.3832, alt: 45000 },
+                '647': { iso: 'CA', region: 'Toronto, ON (NANP 647)', tz: 'America/Toronto', carrier: 'Bell / Rogers / Telus (ON)', lat: 43.6532, lon: -79.3832, alt: 45000 },
+                '437': { iso: 'CA', region: 'Toronto, ON (NANP 437)', tz: 'America/Toronto', carrier: 'Bell / Rogers / Telus (ON)', lat: 43.6532, lon: -79.3832, alt: 45000 },
+                '604': { iso: 'CA', region: 'Vancouver, BC (NANP 604)', tz: 'America/Vancouver', carrier: 'Telus / Rogers (BC)', lat: 49.2827, lon: -123.1207, alt: 45000 },
+                '212': { iso: 'US', region: 'New York, NY (NANP 212)', tz: 'America/New_York', carrier: 'Verizon / AT&T / T-Mobile', lat: 40.7128, lon: -74.0060, alt: 45000 },
+                '415': { iso: 'US', region: 'San Francisco, CA (NANP 415)', tz: 'America/Los_Angeles', carrier: 'AT&T / T-Mobile / Verizon', lat: 37.7749, lon: -122.4194, alt: 45000 }
+            };
+
+            function parseOfflinePhone(rawInput) {
+                const digits = String(rawInput || '').replace(/\D/g, '');
+                if (digits.length < 7 || digits.length > 15) {
+                    throw new Error('Phone number must contain 7 to 15 digits including country code.');
+                }
+
+                let matchedCode = '';
+                for (const len of [3, 2, 1]) {
+                    const prefix = digits.slice(0, len);
+                    if (COUNTRY_REGISTRY[prefix]) { matchedCode = prefix; break; }
+                }
+
+                const baseMeta = matchedCode
+                    ? COUNTRY_REGISTRY[matchedCode]
+                    : { iso: 'INTL', name: `International (+${digits.slice(0, 2)})`, tz: 'UTC', carrier: 'Regional Operator', line: 'MOBILE', lat: 0.0, lon: 0.0, alt: 5000000 };
+
+                let { iso, name: location, tz: timezone, carrier: carrierName, line: lineType, lat, lon, alt } = baseMeta;
+                let formattedIntl = `+${matchedCode || digits.slice(0, 2)} ${digits.slice((matchedCode || digits.slice(0, 2)).length)}`;
+
+                if (matchedCode === '1' && digits.length === 11) {
+                    const area = digits.slice(1, 4);
+                    formattedIntl = `+1 (${area}) ${digits.slice(4, 7)}-${digits.slice(7, 11)}`;
+                    if (NANP_AREA_CODES[area]) {
+                        ({ iso, region: location, tz: timezone, carrier: carrierName, lat, lon, alt } = NANP_AREA_CODES[area]);
+                    } else {
+                        iso = 'US';
+                        location = `NANP Area Code ${area} (US/CA)`;
+                    }
+                } else if (matchedCode === '44' && digits.length >= 11) {
+                    formattedIntl = `+44 ${digits.slice(2, 4)} ${digits.slice(4, 8)} ${digits.slice(8)}`;
+                    if (digits.startsWith('4420')) { location = 'London, United Kingdom'; lineType = 'FIXED_LINE'; }
+                } else if (matchedCode === '51' && digits.length === 11) {
+                    formattedIntl = `+51 ${digits.slice(2, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`;
+                    location = 'Lima / National, Peru';
+                } else if (matchedCode === '91' && digits.length === 12) {
+                    formattedIntl = `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
+                } else if (matchedCode === '49' && digits.length >= 11) {
+                    formattedIntl = `+49 ${digits.slice(2, 5)} ${digits.slice(5)}`;
+                }
+
+                const e164 = `+${digits}`;
+                const waMeUrl = `https://wa.me/${digits}`;
+                const webCheckUrl = `https://web.whatsapp.com/send?phone=${digits}`;
+
+                const dorks = {
+                    wa_me_mentions: { label: 'wa.me Direct Mentions', query: `site:wa.me "${digits}"`, url: `https://www.google.com/search?q=${encodeURIComponent(`site:wa.me "${digits}"`)}` },
+                    whatsapp_api_links: { label: 'api.whatsapp.com Links', query: `site:api.whatsapp.com "${digits}"`, url: `https://www.google.com/search?q=${encodeURIComponent(`site:api.whatsapp.com "${digits}"`)}` },
+                    exact_number_web: { label: 'Exact Web Footprints', query: `"${e164}" OR "${digits}"`, url: `https://www.google.com/search?q=${encodeURIComponent(`"${e164}" OR "${digits}"`)}` },
+                    social_platforms: { label: 'Social Media Cross-Check', query: `("${e164}" OR "${digits}") (site:facebook.com OR site:instagram.com OR site:linkedin.com OR site:t.me)`, url: `https://www.google.com/search?q=${encodeURIComponent(`("${e164}" OR "${digits}") (site:facebook.com OR site:instagram.com OR site:linkedin.com OR site:t.me)`)}` }
+                };
+
+                return {
+                    rawInput, digits, e164, formattedIntl,
+                    countryCode: Number(matchedCode || digits.slice(0, 2)),
+                    iso, location, carrierName, lineType, timezone,
+                    geo: {
+                        precision_disclaimer: 'STATIC_NUMBERING_PLAN_RATE_CENTER_ONLY_NOT_LIVE_GPS',
+                        latitude: lat,
+                        longitude: lon,
+                        camera_altitude_m: alt,
+                        region_label: location
+                    },
+                    waMeUrl, webCheckUrl,
+                    publicBusinessName: null,
+                    registrationSignal: 'Ready for direct browser session verification (Zero-API)',
+                    dorks,
+                    cliCommand: `py whatslookup_zero_auth.py -n ${digits} --open-browser`
+                };
+            }
+
+            let activeStage = '1';
+            let currentParsed = parseOfflinePhone('14165550123');
+            let autoPlayTimer = null;
+
+            function getStagePayload(stage, data) {
+                if (stage === '1') return { stage: 1, step: 'input_sanitization', raw_input: data.rawInput, digits_only: data.digits, e164: data.e164, valid_syntax: true };
+                if (stage === '2') return { stage: 2, step: 'telecom_and_static_rate_center', e164: data.e164, international: data.formattedIntl, region_code: data.iso, location: data.location, original_carrier: data.carrierName, geospatial_prefix_locator: data.geo };
+                if (stage === '3') return { stage: 3, step: 'whatsapp_public_probe', wa_me_link: data.waMeUrl, web_client_check_url: data.webCheckUrl, public_business_name: data.publicBusinessName, registration_signal: data.registrationSignal };
+                if (stage === '4') return { stage: 4, step: 'osint_dork_synthesizer', osint_search_links: { wa_me_mentions: data.dorks.wa_me_mentions.url, whatsapp_api_links: data.dorks.whatsapp_api_links.url, exact_number_web: data.dorks.exact_number_web.url, social_platforms: data.dorks.social_platforms.url } };
+                return {
+                    tool: 'WhatsLookup Zero-Auth (Unified Single-GUI)',
+                    cli_equivalent: data.cliCommand,
+                    telecom_metadata: { e164: data.e164, international: data.formattedIntl, digits_only: data.digits, country_code: data.countryCode, region_code: data.iso, location: data.location, original_carrier: data.carrierName, line_type: data.lineType, timezones: [data.timezone] },
+                    geospatial_prefix_locator: data.geo,
+                    whatsapp_public_probe: { wa_me_link: data.waMeUrl, web_client_check_url: data.webCheckUrl, public_business_name: data.publicBusinessName, registration_signal: data.registrationSignal },
+                    osint_search_links: { wa_me_mentions: data.dorks.wa_me_mentions.url, whatsapp_api_links: data.dorks.whatsapp_api_links.url, exact_number_web: data.dorks.exact_number_web.url, social_platforms: data.dorks.social_platforms.url }
+                };
+            }
+
+            function showToast(message, variant = 'emerald') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                const borderStyle = variant === 'amber' ? 'border-amber-500/60 bg-amber-500/15 text-amber-400' : variant === 'cyan' ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-400' : 'border-emerald-500/60 bg-emerald-500/15 text-emerald-400';
+                toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-lg border backdrop-blur-md font-mono text-xs font-medium shadow-xl flex items-center gap-2 transition-all ${borderStyle}`;
+                toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${escapeHtml(message)}</span>`;
+                container.appendChild(toast);
+                setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 220); }, 2600);
+            }
+
+            function copyTextToClipboard(text, feedbackLabel) {
+                const onSuccess = () => showToast(feedbackLabel || 'Copied!', 'emerald');
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+                } else {
+                    fallbackCopy(text, onSuccess);
+                }
+            }
+
+            function fallbackCopy(text, onSuccess) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); onSuccess(); } catch (err) { }
+                document.body.removeChild(ta);
+            }
+
+            function openExternalUrl(url, label) {
+                const win = window.open(url, '_blank', 'noopener,noreferrer');
+                if (!win || win.closed || typeof win.closed === 'undefined') showToast(`Popup blocked — open ${url} manually`, 'amber');
+                else showToast(`Opened ${label}`, 'cyan');
+            }
+
+            function escapeHtml(str) {
+                return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function syntaxHighlightJson(obj) {
+                const json = escapeHtml(JSON.stringify(obj, null, 2));
+                return json.replace(
+                    /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+                    (match) => {
+                        let cls = 'json-number';
+                        if (/^"/.test(match)) cls = /:$/.test(match) ? 'json-key' : 'json-string';
+                        else if (/true|false/.test(match)) cls = 'json-boolean';
+                        else if (/null/.test(match)) cls = 'json-null';
+                        return `<span class="${cls}">${match}</span>`;
+                    }
+                );
+            }
+
+            function renderAll() {
+                const data = currentParsed;
+                document.querySelectorAll('.preset-btn').forEach((btn) => btn.classList.toggle('is-selected', btn.getAttribute('data-preset') === data.digits));
+                document.querySelectorAll('.stage-tab').forEach((tab) => tab.classList.toggle('is-active', tab.getAttribute('data-stage') === activeStage));
+
+                const activeNum = activeStage === 'all' ? 5 : Number(activeStage);
+                document.getElementById('preview-1').textContent = data.e164;
+                document.getElementById('preview-2').textContent = `${data.geo.latitude.toFixed(4)}, ${data.geo.longitude.toFixed(4)}`;
+                document.getElementById('preview-3').textContent = `wa.me/${data.digits}`;
+                document.getElementById('preview-4').textContent = '4 Google Dorks Ready';
+                document.getElementById('preview-5').textContent = `200 OK • ${data.digits}.json`;
+
+                for (let i = 1; i <= 5; i++) {
+                    const node = document.getElementById(`node-${i}`);
+                    node.classList.remove('is-active', 'is-done');
+                    if (activeStage === 'all' || i < activeNum) node.classList.add('is-done');
+                    else if (i === activeNum) node.classList.add('is-active');
+                }
+
+                renderInspector(data);
+                document.getElementById('json-filename').textContent = `whatslookup_${data.digits}_stage_${activeStage}.json`;
+                document.getElementById('json-output').innerHTML = syntaxHighlightJson(getStagePayload(activeStage, data));
+            }
+
+            function renderInspector(data) {
+                const badge = document.getElementById('inspector-badge');
+                const latency = document.getElementById('inspector-latency');
+                const title = document.getElementById('inspector-title');
+                const body = document.getElementById('inspector-body');
+
+                const stageMeta = {
+                    '1': { badge: 'STAGE 1 OF 5', lat: '0.2ms offline', title: 'Stage 1: Input Sanitization & E.164 Normalization' },
+                    '2': { badge: 'STAGE 2 OF 5', lat: '0.4ms static geo', title: 'Stage 2: Offline Telecom & 3D Rate-Center Mapping' },
+                    '3': { badge: 'STAGE 3 OF 5', lat: '0.3ms zero-auth', title: 'Stage 3: Public WhatsApp Endpoint Probe' },
+                    '4': { badge: 'STAGE 4 OF 5', lat: '0.3ms local', title: 'Stage 4: Automated OSINT Dork Synthesizer' },
+                    '5': { badge: 'STAGE 5 OF 5', lat: '1.4ms total', title: 'Stage 5: Complete Zero-Auth OSINT & Geo Report' },
+                    'all': { badge: 'ALL STAGES (1–5)', lat: '1.4ms total', title: 'Complete End-to-End Request Lifecycle' }
+                };
+                const meta = stageMeta[activeStage] || stageMeta['1'];
+                badge.textContent = meta.badge;
+                latency.textContent = meta.lat;
+                title.textContent = meta.title;
+
+                const cliBlock = `
+                    <div class="theme-surface border rounded-xl p-3.5">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[11px] font-mono font-semibold text-t-muted uppercase tracking-wider">Single-Port CLI Execution</span>
+                            <button type="button" id="btn-copy-cli" class="theme-btn px-2 py-0.5 rounded border font-mono text-[11px] flex items-center gap-1 cursor-pointer">
+                                <i class="fa-regular fa-copy"></i> Copy Command
+                            </button>
+                        </div>
+                        <code class="block font-mono text-xs text-t-emerald break-all">$ ${escapeHtml(data.cliCommand)}</code>
+                    </div>
+                `;
+
+                if (activeStage === '1') {
+                    body.innerHTML = `
+                        <p class="text-xs sm:text-sm text-t-muted leading-relaxed">Validates ITU-T E.164 digit bounds (7–15 digits) before offline prefix parsing and 3D globe centering.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">E.164</div><div class="text-sm font-bold text-t-emerald mt-1">${escapeHtml(data.e164)}</div></div>
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Digits</div><div class="text-sm font-bold text-t-primary mt-1">${escapeHtml(data.digits)}</div></div>
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Status</div><div class="text-sm font-bold text-t-cyan mt-1">VALID (${data.digits.length})</div></div>
+                        </div>
+                        ${cliBlock}
+                    `;
+                } else if (activeStage === '2') {
+                    body.innerHTML = `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Region / ISO</div><div class="text-xs sm:text-sm font-bold text-t-cyan mt-1">${escapeHtml(data.iso)} &bull; ${escapeHtml(data.location)}</div></div>
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Rate-Center Coords</div><div class="text-xs sm:text-sm font-bold text-t-emerald mt-1">${data.geo.latitude}, ${data.geo.longitude}</div></div>
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Carrier Block</div><div class="text-xs sm:text-sm font-bold text-t-primary mt-1">${escapeHtml(data.carrierName)}</div></div>
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Timezone</div><div class="text-xs sm:text-sm font-bold text-t-primary mt-1">${escapeHtml(data.timezone)}</div></div>
+                        </div>
+                        ${cliBlock}
+                    `;
+                } else if (activeStage === '3') {
+                    body.innerHTML = `
+                        <p class="text-xs sm:text-sm text-t-muted leading-relaxed">Verify account status directly via WhatsApp Web without scanning a QR code or using a RapidAPI key.</p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" id="btn-launch-wa-web" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs font-semibold flex items-center gap-2 cursor-pointer">
+                                <i class="fa-brands fa-whatsapp"></i><span>Open WhatsApp Web Check</span>
+                            </button>
+                            <button type="button" id="btn-launch-wame" class="theme-btn px-4 py-2 rounded-xl border font-mono text-xs font-semibold flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-link text-t-cyan"></i><span>Open wa.me Direct Link</span>
+                            </button>
+                        </div>
+                        ${cliBlock}
+                    `;
+                } else if (activeStage === '4') {
+                    const dorkCards = Object.values(data.dorks).map((d) => `
+                        <div class="theme-surface border rounded-xl p-3 flex items-center justify-between gap-2.5">
+                            <div class="min-w-0">
+                                <div class="text-xs font-semibold text-t-primary">${escapeHtml(d.label)}</div>
+                                <code class="block font-mono text-[11px] text-t-cyan truncate mt-0.5">${escapeHtml(d.query)}</code>
+                            </div>
+                            <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="theme-btn px-3 py-1.5 rounded-lg border font-mono text-[11px] font-semibold shrink-0">Open Search ↗</a>
+                        </div>
+                    `).join('');
+                    body.innerHTML = `<div class="space-y-2.5">${dorkCards}</div>`;
+                } else {
+                    body.innerHTML = `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Target &amp; Location</div><div class="text-xs sm:text-sm font-bold text-t-primary mt-1">${escapeHtml(data.formattedIntl)} &bull; ${escapeHtml(data.location)}</div></div>
+                            <div class="theme-surface border rounded-xl p-3"><div class="text-[10px] text-t-faint uppercase">Rate-Center Coords (Non-GPS)</div><div class="text-xs sm:text-sm font-bold text-t-cyan mt-1">${data.geo.latitude}, ${data.geo.longitude}</div></div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button type="button" id="btn-launch-wa-web" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs font-semibold flex items-center gap-2 cursor-pointer">
+                                <i class="fa-brands fa-whatsapp"></i><span>Verify on WhatsApp Web</span>
+                            </button>
+                            <button type="button" id="btn-launch-wame" class="theme-btn px-4 py-2 rounded-xl border font-mono text-xs font-semibold flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-link text-t-cyan"></i><span>Open wa.me/${escapeHtml(data.digits)}</span>
+                            </button>
+                        </div>
+                        ${cliBlock}
+                    `;
+                }
+
+                const copyCliBtn = document.getElementById('btn-copy-cli');
+                if (copyCliBtn) copyCliBtn.addEventListener('click', () => copyTextToClipboard(data.cliCommand, 'CLI command copied!'));
+                const waWebBtn = document.getElementById('btn-launch-wa-web');
+                if (waWebBtn) waWebBtn.addEventListener('click', () => openExternalUrl(data.webCheckUrl, 'WhatsApp Web'));
+                const waMeBtn = document.getElementById('btn-launch-wame');
+                if (waMeBtn) waMeBtn.addEventListener('click', () => openExternalUrl(data.waMeUrl, 'wa.me Link'));
+            }
+
+            function setStage(stage) {
+                activeStage = String(stage);
+                renderAll();
+            }
+
+            function stopAutoPlay() {
+                if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; }
+                const textEl = document.getElementById('autoplay-text');
+                const progWrap = document.getElementById('autoplay-progress-wrap');
+                if (textEl) textEl.innerHTML = '&#9654; Auto-Play';
+                if (progWrap) progWrap.classList.add('hidden');
+            }
+
+            function toggleAutoPlay() {
+                if (autoPlayTimer) { stopAutoPlay(); return; }
+                const sequence = ['1', '2', '3', '4', '5'];
+                let idx = 0;
+                const textEl = document.getElementById('autoplay-text');
+                const progWrap = document.getElementById('autoplay-progress-wrap');
+                const progBar = document.getElementById('autoplay-progress-bar');
+                const progPct = document.getElementById('autoplay-percent');
+                const progLbl = document.getElementById('autoplay-step-label');
+                if (textEl) textEl.innerHTML = '&#9724; Stop';
+                if (progWrap) progWrap.classList.remove('hidden');
+
+                const advance = () => {
+                    const stg = sequence[idx];
+                    setStage(stg);
+                    const pct = Math.round(((idx + 1) / sequence.length) * 100);
+                    if (progBar) progBar.style.width = `${pct}%`;
+                    if (progPct) progPct.textContent = `${pct}%`;
+                    if (progLbl) progLbl.textContent = `Executing Node 0${stg} of 05...`;
+                    idx++;
+                    if (idx >= sequence.length) {
+                        setTimeout(() => { stopAutoPlay(); showToast('Lifecycle sequence completed!', 'emerald'); }, 900);
+                    }
+                };
+                advance();
+                autoPlayTimer = setInterval(advance, 1100);
+            }
+
+            async function syncWithPythonBackend(rawVal) {
+                const digits = String(rawVal || '').replace(/\D/g, '');
+                if (!digits || window.location.protocol === 'file:') return;
+                try {
+                    const res = await fetch(`/api/lookup?phone=${encodeURIComponent(digits)}`);
+                    if (!res.ok) return;
+                    const py = await res.json();
+                    if (!py || !py.telecom_metadata) return;
+
+                    const tm = py.telecom_metadata;
+                    const wp = py.whatsapp_public_probe || {};
+                    const gp = py.geospatial_prefix_locator || currentParsed.geo;
+                    const dorks = py.osint_search_links || {};
+
+                    currentParsed = {
+                        ...currentParsed,
+                        digits: tm.digits_only || currentParsed.digits,
+                        e164: tm.e164 || currentParsed.e164,
+                        formattedIntl: tm.international || currentParsed.formattedIntl,
+                        countryCode: tm.country_code || currentParsed.countryCode,
+                        iso: tm.region_code || currentParsed.iso,
+                        location: tm.location || currentParsed.location,
+                        carrierName: tm.original_carrier || currentParsed.carrierName,
+                        lineType: tm.line_type || currentParsed.lineType,
+                        timezone: (tm.timezones && tm.timezones[0]) || currentParsed.timezone,
+                        geo: gp,
+                        waMeUrl: wp.wa_me_link || currentParsed.waMeUrl,
+                        webCheckUrl: wp.web_client_check_url || currentParsed.webCheckUrl,
+                        publicBusinessName: wp.public_business_name ?? null,
+                        registrationSignal: wp.registration_signal || currentParsed.registrationSignal,
+                        dorks: {
+                            wa_me_mentions: { ...currentParsed.dorks.wa_me_mentions, url: dorks.wa_me_mentions || currentParsed.dorks.wa_me_mentions.url },
+                            whatsapp_api_links: { ...currentParsed.dorks.whatsapp_api_links, url: dorks.whatsapp_api_links || currentParsed.dorks.whatsapp_api_links.url },
+                            exact_number_web: { ...currentParsed.dorks.exact_number_web, url: dorks.exact_number_web || currentParsed.dorks.exact_number_web.url },
+                            social_platforms: { ...currentParsed.dorks.social_platforms, url: dorks.social_platforms || currentParsed.dorks.social_platforms.url }
+                        }
+                    };
+                    renderAll();
+                    flyGlobeToTarget(currentParsed.geo);
+                } catch (_) { }
+            }
+
+            function executeLookup(rawVal) {
+                const errBanner = document.getElementById('error-banner');
+                const errText = document.getElementById('error-text');
+                const start = performance.now();
+                try {
+                    currentParsed = parseOfflinePhone(rawVal);
+                    if (errBanner) errBanner.classList.add('hidden');
+                    const elapsed = Math.max(0.8, performance.now() - start).toFixed(1);
+                    const execBadge = document.getElementById('exec-badge');
+                    if (execBadge) execBadge.textContent = `Exec: ${elapsed}ms`;
+                    renderAll();
+                    flyGlobeToTarget(currentParsed.geo);
+                    syncWithPythonBackend(rawVal);
+                } catch (err) {
+                    if (errText) errText.textContent = err.message;
+                    if (errBanner) errBanner.classList.remove('hidden');
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                applyTheme(currentTheme);
+                initEmbeddedGlobe();
+
+                const btnThemeDesktop = document.getElementById('btn-theme-desktop');
+                const btnThemeMobile = document.getElementById('btn-theme-mobile');
+                if (btnThemeDesktop) btnThemeDesktop.addEventListener('click', toggleTheme);
+                if (btnThemeMobile) btnThemeMobile.addEventListener('click', toggleTheme);
+
+                const btnRefocus = document.getElementById('btn-refocus-globe');
+                if (btnRefocus) btnRefocus.addEventListener('click', () => flyGlobeToTarget(currentParsed.geo));
+
+                const phoneInput = document.getElementById('phone-input');
+                document.querySelectorAll('.preset-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        stopAutoPlay();
+                        const num = btn.getAttribute('data-preset');
+                        if (phoneInput) phoneInput.value = num;
+                        executeLookup(num);
+                        showToast(`Loaded preset +${num}`, 'cyan');
+                    });
+                });
+
+                const btnExecute = document.getElementById('btn-execute');
+                if (btnExecute && phoneInput) {
+                    btnExecute.addEventListener('click', () => { stopAutoPlay(); executeLookup(phoneInput.value); });
+                    phoneInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') { e.preventDefault(); stopAutoPlay(); executeLookup(phoneInput.value); }
+                    });
+                }
+
+                const btnResetSample = document.getElementById('btn-reset-sample');
+                if (btnResetSample && phoneInput) {
+                    btnResetSample.addEventListener('click', () => { phoneInput.value = '14165550123'; executeLookup('14165550123'); });
+                }
+
+                document.querySelectorAll('.stage-tab').forEach((tab) => {
+                    tab.addEventListener('click', () => { stopAutoPlay(); setStage(tab.getAttribute('data-stage')); });
+                });
+
+                document.querySelectorAll('.pipeline-node').forEach((node) => {
+                    const activate = () => { stopAutoPlay(); setStage(node.getAttribute('data-node')); };
+                    node.addEventListener('click', activate);
+                    node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } });
+                });
+
+                const order = ['1', '2', '3', '4', '5', 'all'];
+                const btnPrev = document.getElementById('btn-prev');
+                const btnNext = document.getElementById('btn-next');
+                const btnAutoPlay = document.getElementById('btn-autoplay');
+                if (btnPrev) btnPrev.addEventListener('click', () => { stopAutoPlay(); setStage(order[(order.indexOf(activeStage) - 1 + order.length) % order.length]); });
+                if (btnNext) btnNext.addEventListener('click', () => { stopAutoPlay(); setStage(order[(order.indexOf(activeStage) + 1) % order.length]); });
+                if (btnAutoPlay) btnAutoPlay.addEventListener('click', toggleAutoPlay);
+
+                const btnCopyJson = document.getElementById('btn-copy-json');
+                const btnExportJson = document.getElementById('btn-export-json');
+                if (btnCopyJson) {
+                    btnCopyJson.addEventListener('click', () => {
+                        copyTextToClipboard(JSON.stringify(getStagePayload(activeStage, currentParsed), null, 2), 'JSON copied!');
+                    });
+                }
+                if (btnExportJson) {
+                    btnExportJson.addEventListener('click', () => {
+                        const blob = new Blob([JSON.stringify(getStagePayload(activeStage, currentParsed), null, 2)], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `whatslookup_${currentParsed.digits}_stage_${activeStage}.json`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    });
+                }
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const initialPhone = urlParams.get('phone') || '14165550123';
+                if (phoneInput) phoneInput.value = initialPhone;
+                executeLookup(initialPhone);
+            });
+        })();
+    </script>
+</body>
+
+</html>
