@@ -27,16 +27,12 @@ Most "WhatsApp OSINT" projects are thin wrappers around a paid RapidAPI endpoint
 
 The point of the project is to be honest about where each field comes from, which is the part most OSINT tooling glosses over.
 
-### Topics
-
-`osint` &nbsp;·&nbsp; `whatsapp` &nbsp;·&nbsp; `cybersecurity` &nbsp;·&nbsp; `threat-intelligence` &nbsp;·&nbsp; `reconnaissance` &nbsp;·&nbsp; `python` &nbsp;·&nbsp; `phone-number-lookup` &nbsp;·&nbsp; `e164` &nbsp;·&nbsp; `infosec` &nbsp;·&nbsp; `osint-tool` &nbsp;·&nbsp; `digital-forensics` &nbsp;·&nbsp; `privacy`
-
 ---
 
 ## Two engines, one toolkit
 
 | | Zero-Auth Console | Self-Hosted Mode |
-|---|---|---|
+| --- | --- | --- |
 | **File** | `whatslookup_zero_auth.py` + `index.html` | `whatsapp_osint.py` |
 | **Needs an API key** | No | No |
 | **Needs a WhatsApp login** | No | Yes, one QR scan (your own number) |
@@ -193,9 +189,10 @@ Built and maintained by **Mangesh Bhattacharya**, an Information Technology Secu
 
 - GitHub: [@Mangesh-Bhattacharya](https://github.com/Mangesh-Bhattacharya)
 <<<<<<< HEAD
-- LinkedIn: _add your profile URL here_
+- LinkedIn: *add your profile URL here*
 =======
 - LinkedIn: [Mangesh Bhattacharya](https://www.linkedin.com/in/mangesh-bhattacharya/)
+
 >>>>>>> 02a442a3dbf3c9cae7b219c2fbd48cf2d671ab66
 
 If this project is useful, a star helps other people find it and signals that the honest-provenance approach is worth maintaining.
