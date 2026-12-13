@@ -192,7 +192,11 @@ If you are new to OSINT tooling, the roadmap items marked above are a good first
 Built and maintained by **Mangesh Bhattacharya**, an Information Technology Security (AI specialization) graduate student working in cloud security, detection engineering, and ML-based threat detection.
 
 - GitHub: [@Mangesh-Bhattacharya](https://github.com/Mangesh-Bhattacharya)
+<<<<<<< HEAD
 - LinkedIn: _add your profile URL here_
+=======
+- LinkedIn: [Mangesh Bhattacharya](https://www.linkedin.com/in/mangesh-bhattacharya/)
+>>>>>>> 02a442a3dbf3c9cae7b219c2fbd48cf2d671ab66
 
 If this project is useful, a star helps other people find it and signals that the honest-provenance approach is worth maintaining.
 
