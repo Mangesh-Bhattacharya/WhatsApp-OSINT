@@ -1,48 +1,207 @@
-# WhatsApp OSINT (self-hosted, no API key)
+<div align="center">
 
-A rebuild of kinghacker0/WhatsApp-OSINT that drops the paid RapidAPI dependency.
-Instead of calling someone else's API, it runs its own WhatsApp client
-(neonize, a Python wrapper over the Go library whatsmeow). That client signs in
-as a linked device on a WhatsApp account you own and queries WhatsApp directly.
+# WhatsApp OSINT
 
-## Features (same 6 lookups as the original, plus a full report)
+### Zero-Auth telecom intelligence and self-hosted WhatsApp reconnaissance, in one toolkit
 
-| # | Lookup | Source |
-|---|--------|--------|
-| 1 | Registration check (doublecheck) | `IsOnWhatsApp` |
-| 2 | About / status text | `GetUserInfo` |
-| 3 | Profile picture: saved as JPG with SHA-256 | `GetProfilePicture` |
-| 4 | Business check and profile (address, email, categories, hours) | verified name and `GetBusinessProfile` |
-| 5 | Linked device count | `GetUserInfo` device list |
-| 6 | Privacy exposure (inferred from what a stranger can see) | derived |
-| 7 | Full report saved to `output/<number>_report_<time>.json` | all |
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-informational)](#supported-platforms)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+[![Maintenance](https://img.shields.io/badge/Maintained-yes-brightgreen.svg)](https://github.com/Mangesh-Bhattacharya/WhatsApp-OSINT/commits/main)
 
-Offline enrichment with libphonenumber adds the region, city or area,
-original carrier, time zones and line type.
+A phone-number reconnaissance toolkit that runs **without a paid API key**. It ships two independent engines: a zero-authentication console that profiles a number from offline telecom data and public web signals, and an optional self-hosted mode that pulls full WhatsApp profile data through a WhatsApp session you own.
 
-## Setup
+![Zero-Auth 3D OSINT Console](docs/img/console.png)
+
+</div>
+
+---
+
+## About
+
+Most "WhatsApp OSINT" projects are thin wrappers around a paid RapidAPI endpoint. Remove the key and they stop working, because the data is really coming from someone else's logged-in WhatsApp account. This project takes the dependency apart and makes the trade-offs explicit:
+
+- **Zero-Auth mode** needs nothing. No key, no login, no QR. It derives everything it can from the number itself and from public, unauthenticated web endpoints.
+- **Self-hosted mode** is opt-in. When you want the data that WhatsApp only releases to a signed-in client (profile photo, about text, business profile, linked devices), you link a WhatsApp number *you control* and the tool queries on your own behalf, no third party involved.
+
+The point of the project is to be honest about where each field comes from, which is the part most OSINT tooling glosses over.
+
+### Topics
+
+`osint` &nbsp;·&nbsp; `whatsapp` &nbsp;·&nbsp; `cybersecurity` &nbsp;·&nbsp; `threat-intelligence` &nbsp;·&nbsp; `reconnaissance` &nbsp;·&nbsp; `python` &nbsp;·&nbsp; `phone-number-lookup` &nbsp;·&nbsp; `e164` &nbsp;·&nbsp; `infosec` &nbsp;·&nbsp; `osint-tool` &nbsp;·&nbsp; `digital-forensics` &nbsp;·&nbsp; `privacy`
+
+---
+
+## Two engines, one toolkit
+
+| | Zero-Auth Console | Self-Hosted Mode |
+|---|---|---|
+| **File** | `whatslookup_zero_auth.py` + `index.html` | `whatsapp_osint.py` |
+| **Needs an API key** | No | No |
+| **Needs a WhatsApp login** | No | Yes, one QR scan (your own number) |
+| **E.164 validation and normalization** | Yes | Yes |
+| **Country / rate-center / carrier / line type / timezone** | Yes | Yes |
+| **Public web and `wa.me` probe** | Yes | Yes |
+| **Search-engine dork generation** | Yes | No |
+| **3D geospatial rate-center view** | Yes | No |
+| **Profile photo (download + SHA-256)** | No | Yes |
+| **About / status text** | No | Yes |
+| **Business profile (address, email, hours)** | No | Yes |
+| **Linked device enumeration** | No | Yes |
+
+> The fields in the lower block are only ever sent by WhatsApp to an authenticated client. There is no key-free or login-free way to obtain them; any tool that claims otherwise is relaying them from an account you can't see. Self-hosted mode makes that account yours.
+
+---
+
+## Features
+
+### Zero-Auth Console (`whatslookup_zero_auth.py`)
+
+- **Single-port architecture** on `:8765`, serving the interactive `index.html` console shown above.
+- **Offline rate-center geolocation** from numbering-plan prefix metadata, rendered on a 3D globe. This is the original carrier rate center, not live device GPS, and the console labels it as such.
+- **Request-lifecycle pipeline** broken into inspectable stages: input sanitization, telecom and rate center, public WA probe, dork engine, and a final JSON report you can export.
+- **Google dork generation** for a target number across common surfaces.
+- **Fully offline for the telecom stages**, so the number never has to leave your machine to get country, line type and carrier.
+
+### Self-Hosted Mode (`whatsapp_osint.py`)
+
+- All six WhatsApp lookups from the classic tooling: registration, about, profile picture, business profile, linked devices, privacy exposure.
+- Profile pictures saved as JPG with a SHA-256 hash for evidence integrity.
+- Built-in rate limiting and no bulk mode, to protect the linked account from bans.
+- Session persisted locally; scan the QR once, then run straight from the menu.
+
+---
+
+## Screenshots
+
+| 3D OSINT Console | CLI Full Report |
+|---|---|
+| ![Console](docs/img/console.png) | ![CLI report](docs/img/cli-report.png) |
+
+> Drop your own captures into `docs/img/` (see [Adding the images](#adding-the-images)) and these will render on GitHub.
+
+---
+
+## Install
 
 ```bash
-python3 -m venv myvenv && source myvenv/bin/activate
+git clone https://github.com/Mangesh-Bhattacharya/WhatsApp-OSINT.git
+cd WhatsApp-OSINT
+
+python -m venv venv
+# Windows:  venv\Scripts\activate
+# Linux/macOS:  source venv/bin/activate
+
 pip install -r requirements.txt
-python3 whatsapp_osint.py
 ```
 
-On first run a QR code is shown in the terminal. On the phone you will use for
-lookups, go to WhatsApp > Settings > Linked devices > Link a device and scan it.
-The session is stored in `session.sqlite3`, so later runs connect without a QR.
+### Supported platforms
 
-Non-interactive mode: `python3 whatsapp_osint.py -n 14165550123 -m 7`
-Unlink and delete the session: `python3 whatsapp_osint.py --logout`
+Tested on Windows 11, Kali Linux, Parrot OS, and macOS. Requires Python 3.8 or newer.
 
-## Important
+---
 
-- **Use a secondary number.** Unofficial clients break WhatsApp's Terms of Service.
-  Accounts that do many lookups get rate-limited or banned. The tool enforces a
-  4-second gap between lookups and has no bulk mode on purpose.
-- The tool sees only what WhatsApp shows any stranger who has the number. Hidden
-  fields stay hidden. "Hidden" and "never set" look the same.
-- Last-seen and online-presence tracking is deliberately left out.
-- Use it only on your own numbers, with consent, or within an authorized
-  engagement. Laws such as PIPEDA in Canada and GDPR in the EU apply to the
-  personal data this tool collects.
+## Usage
+
+### Zero-Auth Console (no key, no login)
+
+```bash
+py whatslookup_zero_auth.py -n 14165550123 --open-browser
+```
+
+This validates the number, maps its rate center, runs the public probe and dork stages, opens the 3D console in your browser, and writes a JSON report.
+
+### Self-Hosted Mode (full WhatsApp data, your own session)
+
+```bash
+py whatsapp_osint.py
+```
+
+On first run a QR code appears. On the phone whose WhatsApp you will use for lookups, open **WhatsApp > Settings > Linked devices > Link a device** and scan it. The session is saved, so later runs skip straight to the menu.
+
+Non-interactive:
+
+```bash
+py whatsapp_osint.py -n 14165550123 -m 7     # full report
+py whatsapp_osint.py --logout                # unlink and wipe the session
+```
+
+---
+
+## Architecture
+
+```
+Input number
+    |
+[1] Input sanitization        E.164 bounds check (ITU-T, 7-15 digits)
+    |
+[2] Telecom and rate center   Offline prefix -> country, carrier, line type, 3D coords
+    |
+[3] WA public probe           Public web and wa.me click-to-chat endpoint
+    |
+[4] Dork engine               Targeted search-engine queries
+    |
+[5] Final report              Combined OSINT + geo artifact (JSON)
+```
+
+Self-hosted mode replaces stage 3 with authenticated queries through your own WhatsApp session (via the `neonize` client, a wrapper over the Go library `whatsmeow`).
+
+---
+
+## Legal and ethical use
+
+This toolkit is for authorized work only: investigations you are engaged to perform, your own numbers, or targets who have given explicit consent.
+
+- Do not use it for harassment, stalking, or any lookup without a lawful basis.
+- The personal data it can surface is regulated. In Canada this falls under **PIPEDA**; in the EU under **GDPR**. Handle, store, and dispose of it accordingly.
+- Running an unofficial WhatsApp client (self-hosted mode) can get the linked number banned. Use a secondary number, never your primary.
+- The author and contributors accept no liability for misuse.
+
+---
+
+## Roadmap
+
+Open to collaborators. Good places to jump in:
+
+- [ ] Pluggable offline carrier databases beyond libphonenumber
+- [ ] CSV / batch input with built-in rate controls for authorized bulk work
+- [ ] Export adapters (STIX, MISP) for threat-intel pipelines
+- [ ] Unit tests and CI for the telecom stages
+- [ ] Dockerfile for the zero-auth console
+- [ ] Additional click-to-chat and public-signal probes
+
+See the [issues](https://github.com/Mangesh-Bhattacharya/WhatsApp-OSINT/issues) for current work.
+
+---
+
+## Contributing
+
+Contributions are welcome and genuinely wanted.
+
+1. Fork the repo and create a branch: `git checkout -b feature/your-idea`
+2. Keep claims in the code and docs accurate to what the tool actually does.
+3. Open a pull request describing the change and the reasoning.
+
+If you are new to OSINT tooling, the roadmap items marked above are a good first contribution. Questions and design discussion are welcome in the issues.
+
+---
+
+## Connect
+
+Built and maintained by **Mangesh Bhattacharya**, an Information Technology Security (AI specialization) graduate student working in cloud security, detection engineering, and ML-based threat detection.
+
+- GitHub: [@Mangesh-Bhattacharya](https://github.com/Mangesh-Bhattacharya)
+- LinkedIn: [Mangesh Bhattacharya](https://www.linkedin.com/in/mangesh-bhattacharya/)
+
+If this project is useful, a star helps other people find it and signals that the honest-provenance approach is worth maintaining.
+
+---
+
+## Credits
+
+Rebuilt and extended from the WhatsApp OSINT concept by kinghacker0 / HackUnderway, with the paid-API dependency removed in favor of a zero-auth engine and an optional self-hosted session.
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
