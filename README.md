@@ -12,7 +12,7 @@
 
 A phone-number reconnaissance toolkit that runs **without a paid API key**. It ships two independent engines: a zero-authentication console that profiles a number from offline telecom data and public web signals, and an optional self-hosted mode that pulls full WhatsApp profile data through a WhatsApp session you own.
 
-![Zero-Auth 3D OSINT Console](docs/img/console.png)
+![Zero-Auth 3D OSINT Console](assets/img/console.png)
 
 </div>
 
