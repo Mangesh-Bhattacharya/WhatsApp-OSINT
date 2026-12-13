@@ -73,7 +73,7 @@ The point of the project is to be honest about where each field comes from, whic
 
 | 3D OSINT Console | CLI Full Report |
 |---|---|
-| ![Console](docs/img/console.png) | ![CLI report](docs/img/cli-report.png) |
+| ![Console](assets/img/console.png) | ![CLI report](assets/img/cli-report.png) |
 
 ---
 
