@@ -165,8 +165,6 @@ Open to collaborators. Good places to jump in:
 - [ ] Dockerfile for the zero-auth console
 - [ ] Additional click-to-chat and public-signal probes
 
-See the [issues](https://github.com/Mangesh-Bhattacharya/WhatsApp-OSINT/issues) for current work.
-
 ---
 
 ## Contributing
