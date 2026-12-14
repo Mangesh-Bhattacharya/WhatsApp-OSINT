@@ -125,6 +125,8 @@ py whatsapp_osint.py --logout                # unlink and wipe the session
 
 ## Architecture
 
+mermaid
+
 ```
 flowchart TD
     %% Styling
