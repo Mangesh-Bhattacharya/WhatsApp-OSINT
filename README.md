@@ -126,17 +126,49 @@ py whatsapp_osint.py --logout                # unlink and wipe the session
 ## Architecture
 
 ```
-Input number
-    |
-[1] Input sanitization        E.164 bounds check (ITU-T, 7-15 digits)
-    |
-[2] Telecom and rate center   Offline prefix -> country, carrier, line type, 3D coords
-    |
-[3] WA public probe           Public web and wa.me click-to-chat endpoint
-    |
-[4] Dork engine               Targeted search-engine queries
-    |
-[5] Final report              Combined OSINT + geo artifact (JSON)
+flowchart TD
+    %% Styling
+    classDef inputNode fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+    classDef engineNode fill:#0b111e,stroke:#10b981,stroke-width:2px,color:#f8fafc
+    classDef layerNode fill:#1e293b,stroke:#22d3ee,stroke-width:1.5px,color:#e2e8f0
+    classDef uiNode fill:#090d16,stroke:#a855f7,stroke-width:2px,color:#f8fafc
+    classDef exportNode fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#f8fafc
+
+    %% Entry Points
+    A[Target Phone Number & Optional Public Address]:::inputNode --> B[Node 01: E.164 Sanitization & Syntax Check]:::engineNode
+
+    %% Backend Processing Pipeline
+    subgraph CoreEngine ["Python Single-Port Triage Engine (whatslookup_zero_auth.py :8765)"]
+        B --> C[Node 02: Offline Telecom & NPA-NXX Wire-Center Lookup]:::engineNode
+        B --> D[Node 03: Zero-Auth WhatsApp Public Probe]:::engineNode
+        B --> E[Node 04: OSINT Dork Synthesis & Canary Token Gen]:::engineNode
+
+        %% 4 Geospatial Layers
+        subgraph GeoLayers ["4-Layer Geospatial Correlation Engine"]
+            L1[Layer 1: NPA-NXX Wire Center\nCyan Uncertainty Ring]:::layerNode
+            L2[Layer 2: OSM Nominatim Geocoder\nVerified Public Address Pin]:::layerNode
+            L3[Layer 3: OSM Overpass API\nNearby Carrier Cell Masts]:::layerNode
+            L4[Layer 4: /track/token Beacon\nAuthorized Canary GeoIP Vector]:::layerNode
+        end
+
+        C --> L1
+        C --> L3
+        D -->|Extracted / Manual Address| L2
+        E -->|Consent-Based Triage Click| L4
+    end
+
+    %% Dual Output Interfaces
+    L1 & L2 & L3 & L4 --> F[Node 05: Unified Case Triage Packet]:::engineNode
+
+    subgraph Interfaces ["Dual-Interface Presentation"]
+        CLI[CLI Colorized Report & JSON Export\ncase_number.json]:::exportNode
+        WEB[Single-Port Web Console :8765\nindex.html]:::uiNode
+        GLOBE[Embedded CesiumJS 3D Globe\nGPU-Safe / Kali VM Mode + GodsEyeView.ai Link]:::uiNode
+    end
+
+    F --> CLI
+    F --> WEB
+    WEB --> GLOBE
 ```
 
 Self-hosted mode replaces stage 3 with authenticated queries through your own WhatsApp session (via the `neonize` client, a wrapper over the Go library `whatsmeow`).
