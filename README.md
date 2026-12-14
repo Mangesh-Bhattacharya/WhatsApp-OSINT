@@ -125,9 +125,7 @@ py whatsapp_osint.py --logout                # unlink and wipe the session
 
 ## Architecture
 
-mermaid
-
-```
+``` mermaid
 flowchart TD
     %% Styling
     classDef inputNode fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
